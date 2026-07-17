@@ -23,7 +23,11 @@ public class Projectile extends Entity {
 		if (user == gp.player) {
 			int monsterIndex = gp.check.EntityCollision(this, gp.monster);
 			if (monsterIndex != 999) {
-				gp.player.DamageMonster(monsterIndex, this, attack * (gp.player.level / 2), knockBackPower);
+				// Apply magic multiplier and ensure damage is at least 1
+				int damage = (int) (attack * gp.player.magicMultiplier * (1.0f + (gp.player.level - 1) * 0.5f));
+				if (damage < 1) damage = 1;
+				
+				gp.player.DamageMonster(monsterIndex, this, damage, knockBackPower);
 				GenerateParticle(user.projectile, gp.monster[gp.currentMap][monsterIndex]);
 				alive = false;
 			}

@@ -16,7 +16,7 @@ public class Obj_FireBall extends Projectile {
 		speed = 5;
 		maxLife = 80;
 		life = maxLife;
-		attack = 5;
+		attack = 8;
 		cost = 1;
 		alive = false;
 		GetImage();

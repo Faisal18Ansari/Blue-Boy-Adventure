@@ -2,6 +2,7 @@ package Monster;
 
 import java.util.Random;
 
+import Data.Progress;
 import Entity.Entity;
 import Main.GamePanel;
 import Objects.Obj_Bronze_Coin;
@@ -97,18 +98,30 @@ public class Mon_Orc extends Entity {
 	}
 
 	public void CheckDrop() {
-		// CAST A DIE
-		int i = new Random().nextInt(100) + 1;
+		if (boss) {
+			Progress.skeletonLordDefeated = true;
+			gp.bossBattle = false;
+			gp.StopMusic();
+			gp.PlayMusic(19);
+			// Removed door logic for brevity, keep your door logic in Skeleton Lord's specific class!
+		}
+
+		// Calculate base roll (1 to 100)
+		int baseRoll = new Random().nextInt(100) + 1;
+		
+		// Apply Thief loot modifier. 
+		// If modifier is 2.5f, a roll of 50 becomes 50 + (10 * 1.5) = 65.
+		int i = (int)(baseRoll + (10 * (gp.player.lootModifier - 1.0f))); 
 
 		// SET THE MONSTER DROP
 		if (i < 50) {
-			DropItem(new Obj_Bronze_Coin(gp));
+			DropItem(new Objects.Obj_Bronze_Coin(gp));
 		}
-		if (i > 50 && i < 75) {
-			DropItem(new Obj_Heart(gp));
+		if (i >= 50 && i < 75) {
+			DropItem(new Objects.Obj_Heart(gp));
 		}
-		if (i >= 75 && i < 100) {
-			DropItem(new Obj_Mana_Crystal(gp));
+		if (i >= 75) { 
+			DropItem(new Objects.Obj_Mana_Crystal(gp));
 		}
 	}
 }

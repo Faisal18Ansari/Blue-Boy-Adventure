@@ -42,7 +42,7 @@ public class EventHandler {
 
 	public void SetDialouge() {
 		eventMaster.dialouges[0][0] = "You fell into a pit!";
-		eventMaster.dialouges[1][0] = "You drank from the Sacred Pond.\nYour health and mana have been recovered.\nYour progress has been saved.";
+		eventMaster.dialouges[1][0] = "You drank from the Sacred Pond.\nYour health and mana have been recovered.";
 		eventMaster.dialouges[2][0] = "You teleported to a new location!";
 		eventMaster.dialouges[3][0] = "You teleported to a new location!";
 		eventMaster.dialouges[4][0] = "Hello there!";
@@ -143,7 +143,6 @@ public class EventHandler {
 			gp.player.mana = gp.player.maxMana;
 			canTouchEvent = false;
 			gp.asset.SetMonster();
-			gp.saveLoad.Save();
 		}
 	}
 
@@ -156,7 +155,7 @@ public class EventHandler {
 	}
 
 	public void SkeletonLordCutscene() {
-		if(gp.bossBattle == false && Progress.skeletonLordDefeated == false) {
+		if (gp.bossBattle == false && Progress.skeletonLordDefeated == false) {
 			gp.gameState = gp.cutsceneState;
 			gp.cManager.sceneNum = gp.cManager.skeletonLord;
 		}

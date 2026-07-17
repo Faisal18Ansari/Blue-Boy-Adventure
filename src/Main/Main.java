@@ -15,14 +15,15 @@ public class Main {
 		new Main().SetIcon();
 		GamePanel gamePanel = new GamePanel();
 		window.add(gamePanel);
-
-		gamePanel.config.LoadConfig();
+		
+		
+//		gamePanel.config.LoadConfig();
 		window.pack();
 		window.setLocationRelativeTo(null);
 		window.setVisible(true);
 
 		gamePanel.StartGame();
-		gamePanel.SetupAssets();
+//		gamePanel.SetupAssets();
 	}
 	public void SetIcon() {
 		ImageIcon icon = new ImageIcon(getClass().getResource("/Player/boy_down_1.png"));

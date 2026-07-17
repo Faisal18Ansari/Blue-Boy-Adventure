@@ -39,6 +39,12 @@ public class UI {
 	int charIndex = 0;
 	String combinedText = "";
 
+	public String typedUsername = "";
+	public String typedPassword = "";
+	public boolean typingUsername = true; // true = typing username, false = typing password
+	public String loginMessage = "";
+	public boolean isRegisterMode = false; // false = LOGIN screen, true = REGISTER screen
+
 	public UI(GamePanel gp) {
 		this.gp = gp;
 		try {
@@ -75,6 +81,17 @@ public class UI {
 		g2.setFont(maruMonica);
 		g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 		g2.setColor(Color.white);
+
+		// LOGIN STATE
+		if (gp.gameState == gp.loginState) {
+			DrawLoginScreen();
+		}
+
+		// CLASS SELECT STATE
+		if (gp.gameState == gp.classSelectState) {
+			DrawClassSelectScreen();
+		}
+
 		// PLAY STATE
 		if (gp.gameState == gp.playState) {
 			DrawPlayerLife();
@@ -102,6 +119,14 @@ public class UI {
 		if (gp.gameState == gp.optionState) {
 			DrawOptionScreen();
 		}
+		// SAVE SLOT STATE
+		if (gp.gameState == gp.saveSlotState) {
+			DrawSaveSlotScreen();
+		}
+		// LOAD SLOT STATE
+		if (gp.gameState == gp.loadSlotState) {
+			DrawLoadSlotScreen();
+		}
 		// GAME OVER STATE
 		if (gp.gameState == gp.gameOverState) {
 			DrawGameOverScreen();
@@ -118,7 +143,158 @@ public class UI {
 		if (gp.gameState == gp.sleepState) {
 			DrawSleepScreen();
 		}
+		// DELETE ACCOUNT — PASSWORD CONFIRM
+		if (gp.gameState == gp.deleteConfirmPasswordState) {
+			DrawDeleteConfirmPasswordScreen();
+		}
+		// DELETE ACCOUNT — YES/NO GATE
+		if (gp.gameState == gp.deleteConfirmYesNoState) {
+			DrawDeleteConfirmYesNoScreen();
+		}
 
+	}
+
+	public void DrawLoginScreen() {
+		// BACKGROUND
+		if (isRegisterMode) {
+			g2.setColor(new Color(78, 58, 160));
+		} else {
+			g2.setColor(new Color(92, 92, 255));
+		}
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+
+		// TITLE
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 72F));
+		g2.setColor(Color.white);
+		String title = "BLUE BOY ADVENTURE";
+		int x = GetXForCenteredText(title);
+		int titleY = gp.tileSize * 2; // 96px
+		g2.drawString(title, x, titleY);
+
+		// MODE LABEL — pushed further below title (was overlapping the box)
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 32F));
+		g2.setColor(Color.yellow);
+		String modeLabel = isRegisterMode ? "CREATE NEW PROFILE" : "LOGIN";
+		x = GetXForCenteredText(modeLabel);
+		int modeLabelY = titleY + 60; // 156px — clear of the title's descender
+		g2.drawString(modeLabel, x, modeLabelY);
+
+		// LOGIN/REGISTER BOX — explicit gap below mode label, no more overlap
+		int frameX = (int) (gp.tileSize * 2.5);
+		int frameY = modeLabelY + 20; // 176px — guaranteed clear of label text
+		int frameWidth = gp.tileSize * 11;
+		int frameHeight = gp.tileSize * 5;
+		DrawSubWindow(frameX, frameY, frameWidth, frameHeight);
+
+		int innerMaxWidth = frameWidth - 40; // 20px padding each side
+
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 42F));
+
+		// USERNAME FIELD
+		if (typingUsername) {
+			g2.setColor(Color.yellow);
+		} else {
+			g2.setColor(Color.white);
+		}
+		g2.drawString("Username: " + typedUsername, frameX + 20, frameY + gp.tileSize);
+
+		// PASSWORD FIELD
+		if (!typingUsername) {
+			g2.setColor(Color.yellow);
+		} else {
+			g2.setColor(Color.white);
+		}
+		String maskedPass = "*".repeat(typedPassword.length());
+		g2.drawString("Password: " + maskedPass, frameX + 20, frameY + gp.tileSize * 2);
+
+		// STATUS MESSAGE — now word-wrapped to fit inside the box, font
+		// dropped to 28 so wrapping is rarely needed even for longer strings
+		// like "Username and password cannot be empty!"
+		int messageY = frameY + gp.tileSize * 3 - 10;
+		if (!loginMessage.isEmpty()) {
+			g2.setFont(g2.getFont().deriveFont(28F));
+			if (loginMessage.contains("created")) {
+				g2.setColor(new Color(120, 255, 120));
+			} else {
+				g2.setColor(new Color(255, 100, 100));
+			}
+			java.util.List<String> wrappedLines = WrapText(loginMessage, innerMaxWidth);
+			int lineY = messageY;
+			for (String line : wrappedLines) {
+				g2.drawString(line, frameX + 20, lineY);
+				lineY += 32; // tight line height matches 28F font
+			}
+		}
+
+		// CONTROL HINTS — pinned to bottom of box, unaffected by message wrap
+		// length so multi-line errors never push hints out of the frame
+		g2.setColor(Color.yellow);
+		g2.setFont(g2.getFont().deriveFont(26F));
+		String actionHint = isRegisterMode ? "ENTER = Create Account" : "ENTER = Login";
+		g2.drawString("CONTROL = switch field   |   " + actionHint, frameX + 20, frameY + gp.tileSize * 4);
+
+		g2.setFont(g2.getFont().deriveFont(22F));
+		g2.setColor(new Color(255, 255, 255, 180));
+		String tabHint = isRegisterMode ? "TAB = Back to Login" : "TAB = Create New Profile";
+		g2.drawString(tabHint + "   |   ESC = Quit", frameX + 20, frameY + gp.tileSize * 4 + 32);
+	}
+
+	public void DrawClassSelectScreen() {
+		// THEME FIX — was solid black, now matches the rest of the game's UI
+		g2.setColor(new Color(92, 92, 255));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 60F));
+		g2.setColor(Color.white);
+		String text = "SELECT YOUR CLASS";
+		int x = GetXForCenteredText(text);
+		int y = gp.tileSize * 2;
+		g2.drawString(text, x, y);
+
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 40F));
+
+		// FIGHTER
+		text = "FIGHTER  (STR:10 | DEX:3 | MANA:2)";
+		x = GetXForCenteredText(text);
+		y += gp.tileSize * 2;
+		g2.setColor(Color.white);
+		g2.drawString(text, x, y);
+		if (commandNum == 0)
+			g2.drawString(">", x - 40, y);
+
+		// THIEF
+		text = "THIEF    (STR:5  | DEX:5 | LOOT:2.5x)";
+		x = GetXForCenteredText(text);
+		y += gp.tileSize;
+		g2.drawString(text, x, y);
+		if (commandNum == 1)
+			g2.drawString(">", x - 40, y);
+
+		// SORCERER
+		text = "SORCERER (STR:3  | DEX:1 | MAGIC:3x)";
+		x = GetXForCenteredText(text);
+		y += gp.tileSize;
+		g2.drawString(text, x, y);
+		if (commandNum == 2)
+			g2.drawString(">", x - 40, y);
+
+		// BACK — NEW, was completely missing before. Matches the visual
+		// weight/spacing pattern of your title screen's own "Back" row.
+		y += gp.tileSize * 2;
+		text = "BACK";
+		x = GetXForCenteredText(text);
+		g2.setColor(Color.yellow);
+		g2.drawString(text, x, y);
+		if (commandNum == 3)
+			g2.drawString(">", x - 40, y);
+
+		// HINT
+		g2.setFont(g2.getFont().deriveFont(22F));
+		g2.setColor(new Color(255, 255, 255, 180));
+		text = "ESC = Back to Title Screen";
+		x = GetXForCenteredText(text);
+		y += gp.tileSize;
+		g2.drawString(text, x, y);
 	}
 
 	public void DrawTransition() {
@@ -560,30 +736,32 @@ public class UI {
 		if (titleScreenState == 0) {
 			g2.setColor(new Color(92, 92, 255));
 			g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
-
-			// TITLE NAME
+ 
+			// TITLE NAME — unchanged position
 			g2.setFont(g2.getFont().deriveFont(Font.BOLD, 96F));
 			String text = "BLUE BOY ADVENTURE";
 			int x = GetXForCenteredText(text);
 			int y = gp.tileSize * 3;
-
-			// SHADOW
+ 
 			g2.setColor(Color.black);
 			g2.drawString(text, x + 5, y + 5);
-
-			// MAIN COLOR
 			g2.setColor(Color.white);
 			g2.drawString(text, x, y);
-
-//		BLUE BOY IMAGE
+ 
+			// BLUE BOY IMAGE — pushed up (was *2, now *1.6 below title)
 			x = gp.screenWidth / 2 - (gp.tileSize * 2) / 2;
-			y += gp.tileSize * 2;
+			y += (int) (gp.tileSize * 1.6);
 			g2.drawImage(gp.player.down1, x, y, gp.tileSize * 2, gp.tileSize * 2, null);
-//		MENU
-			g2.setFont(g2.getFont().deriveFont(Font.BOLD, 48F));
+ 
+			// MENU — uniform 42F font, uniform 0.82x tileSize spacing across
+			// all 5 rows. First gap from sprite top tightened to 2.6x to
+			// compensate for the sprite's new higher position.
+			g2.setFont(g2.getFont().deriveFont(Font.BOLD, 42F));
+			double rowSpacing = gp.tileSize * 0.82;
+ 
 			text = "NEW GAME";
 			x = GetXForCenteredText(text);
-			y += gp.tileSize * 3.5;
+			y += gp.tileSize * 2.6;
 			g2.setColor(Color.white);
 			g2.drawString(text, x + 3, y + 3);
 			g2.setColor(Color.black);
@@ -591,10 +769,10 @@ public class UI {
 			if (commandNum == 0) {
 				g2.drawString(">", x - gp.tileSize, y);
 			}
-
+ 
 			text = "LOAD GAME";
 			x = GetXForCenteredText(text);
-			y += gp.tileSize;
+			y += rowSpacing;
 			g2.setColor(Color.white);
 			g2.drawString(text, x + 3, y + 3);
 			g2.setColor(Color.black);
@@ -602,15 +780,41 @@ public class UI {
 			if (commandNum == 1) {
 				g2.drawString(">", x - gp.tileSize, y);
 			}
-
+ 
+			if (gp.currentProfileId != -1) {
+				text = "LOGOUT";
+				x = GetXForCenteredText(text);
+				y += rowSpacing;
+				g2.setColor(Color.white);
+				g2.drawString(text, x + 3, y + 3);
+				g2.setColor(Color.black);
+				g2.drawString(text, x, y);
+				if (commandNum == 2) {
+					g2.drawString(">", x - gp.tileSize, y);
+				}
+			}
+ 
+			if (gp.currentProfileId != -1) {
+				text = "DELETE ACCOUNT";
+				x = GetXForCenteredText(text);
+				y += rowSpacing;
+				g2.setColor(new Color(180, 30, 30));
+				g2.drawString(text, x + 3, y + 3);
+				g2.setColor(new Color(255, 60, 60));
+				g2.drawString(text, x, y);
+				if (commandNum == 3) {
+					g2.drawString(">", x - gp.tileSize, y);
+				}
+			}
+ 
 			text = "QUIT";
 			x = GetXForCenteredText(text);
-			y += gp.tileSize;
+			y += rowSpacing;
 			g2.setColor(Color.white);
 			g2.drawString(text, x + 3, y + 3);
 			g2.setColor(Color.black);
 			g2.drawString(text, x, y);
-			if (commandNum == 2) {
+			if (commandNum == 4) {
 				g2.drawString(">", x - gp.tileSize, y);
 			}
 		} else if (titleScreenState == 1) {
@@ -671,6 +875,27 @@ public class UI {
 		int length = (int) g2.getFontMetrics().getStringBounds(text, g2).getWidth();
 		int x = gp.screenWidth / 2 - length / 2;
 		return x;
+	}
+
+	private java.util.List<String> WrapText(String text, int maxWidth) {
+		java.util.List<String> lines = new java.util.ArrayList<>();
+		String[] words = text.split(" ");
+		StringBuilder currentLine = new StringBuilder();
+
+		for (String word : words) {
+			String candidate = currentLine.length() == 0 ? word : currentLine + " " + word;
+			int candidateWidth = (int) g2.getFontMetrics().getStringBounds(candidate, g2).getWidth();
+			if (candidateWidth > maxWidth && currentLine.length() > 0) {
+				lines.add(currentLine.toString());
+				currentLine = new StringBuilder(word);
+			} else {
+				currentLine = new StringBuilder(candidate);
+			}
+		}
+		if (currentLine.length() > 0) {
+			lines.add(currentLine.toString());
+		}
+		return lines;
 	}
 
 	public int GetXForRightText(String text, int tailX) {
@@ -742,10 +967,22 @@ public class UI {
 			}
 		}
 
-		// END GAME
+		// SAVE GAME — NEW ROW
+		textY += gp.tileSize;
+		g2.drawString("SAVE GAME", textX, textY);
+		if (commandNum == 3) {
+			g2.drawString(">", textX - 25, textY);
+			if (gp.keyHandler.enter == true) {
+				gp.RefreshSlotStatus();
+				gp.gameState = gp.saveSlotState;
+				commandNum = 0;
+			}
+		}
+
+		// END GAME (shifted from commandNum 3 -> 4)
 		textY += gp.tileSize;
 		g2.drawString("END GAME", textX, textY);
-		if (commandNum == 3) {
+		if (commandNum == 4) {
 			g2.drawString(">", textX - 25, textY);
 			if (gp.keyHandler.enter == true) {
 				subState = 3;
@@ -753,10 +990,10 @@ public class UI {
 			}
 		}
 
-		// BACK
+		// BACK (shifted from commandNum 4 -> 5)
 		textY += gp.tileSize * 2;
 		g2.drawString("Back", textX, textY);
-		if (commandNum == 4) {
+		if (commandNum == 5) {
 			g2.drawString(">", textX - 25, textY);
 			if (gp.keyHandler.enter == true) {
 				gp.gameState = gp.playState;
@@ -768,7 +1005,7 @@ public class UI {
 		textX = frameX + (int) (gp.tileSize * 4.5);
 		textY = frameY + gp.tileSize + 25;
 		g2.setStroke(new BasicStroke(2));
-		g2.drawRect(textX, textY, 120, 24);// 120/5=24
+		g2.drawRect(textX, textY, 120, 24);
 		int volumeWidth = 24 * gp.music.volumeScale;
 		g2.fillRect(textX, textY, volumeWidth, 24);
 
@@ -778,8 +1015,7 @@ public class UI {
 		volumeWidth = 24 * gp.sound.volumeScale;
 		g2.fillRect(textX, textY, volumeWidth, 24);
 
-		gp.config.SaveConfig();
-
+//		gp.config.SaveConfig();
 	}
 
 	public void OptionsControl(int frameX, int frameY) {
@@ -1073,5 +1309,203 @@ public class UI {
 		// MAIN
 		g2.setColor(Color.white);
 		g2.drawString(text, x, y);
+	}
+
+	private void DrawSlotGrid(String title, boolean isSaveScreen) {
+		// BACKGROUND
+		g2.setColor(new Color(0, 0, 0, 180));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+
+		// TITLE
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 48F));
+		g2.setColor(Color.white);
+		int titleX = GetXForCenteredText(title);
+		int titleY = gp.tileSize * 2;
+		g2.drawString(title, titleX, titleY);
+
+		// FRAME — three slots laid out horizontally, same visual language
+		// as DrawInventory's bordered subwindow + individual slot boxes.
+		int frameWidth = gp.tileSize * 11;
+		int frameHeight = gp.tileSize * 4;
+		int frameX = gp.screenWidth / 2 - frameWidth / 2;
+		int frameY = gp.tileSize * 4;
+		DrawSubWindow(frameX, frameY, frameWidth, frameHeight);
+
+		int slotSize = gp.tileSize * 2;
+		int slotGap = gp.tileSize / 2;
+		int totalSlotsWidth = (slotSize * 3) + (slotGap * 2);
+		int slotStartX = frameX + (frameWidth - totalSlotsWidth) / 2;
+		int slotY = frameY + gp.tileSize;
+
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 28F));
+
+		for (int i = 0; i < 3; i++) {
+			int slotNum = i + 1;
+			int slotX = slotStartX + (i * (slotSize + slotGap));
+			boolean occupied = gp.slotStatus[slotNum];
+
+			// SLOT BOX — green tint if occupied (matches your equipped-item
+			// highlight color from DrawInventory: new Color(118, 240, 90)),
+			// dark/empty tint otherwise.
+			if (occupied) {
+				g2.setColor(new Color(118, 240, 90, 90));
+			} else {
+				g2.setColor(new Color(60, 60, 60, 120));
+			}
+			g2.fillRoundRect(slotX, slotY, slotSize, slotSize, 10, 10);
+
+			g2.setColor(Color.white);
+			g2.setStroke(new BasicStroke(2));
+			g2.drawRoundRect(slotX, slotY, slotSize, slotSize, 10, 10);
+
+			// SLOT LABEL
+			String slotLabel = "SLOT " + slotNum;
+			int labelX = slotX + (slotSize / 2) - (g2.getFontMetrics().stringWidth(slotLabel) / 2);
+			int labelY = slotY + (slotSize / 2) - 10;
+			g2.drawString(slotLabel, labelX, labelY);
+
+			// STATUS LABEL — bare status only, no level/playtime per spec
+			String statusLabel = occupied ? "IN USE" : "EMPTY";
+			int statusX = slotX + (slotSize / 2) - (g2.getFontMetrics().stringWidth(statusLabel) / 2);
+			int statusY = labelY + 30;
+			g2.drawString(statusLabel, statusX, statusY);
+
+			// CURSOR — orange outline on selected slot, same as DrawInventory's cursor
+			if (commandNum == i) {
+				g2.setColor(Color.orange);
+				g2.setStroke(new BasicStroke(3));
+				g2.drawRoundRect(slotX - 4, slotY - 4, slotSize + 8, slotSize + 8, 14, 14);
+			}
+		}
+
+		// HINT TEXT — context-sensitive based on save vs load and slot state
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 24F));
+		g2.setColor(Color.yellow);
+		String hint;
+		boolean selectedOccupied = gp.slotStatus[commandNum + 1];
+		if (isSaveScreen) {
+			hint = selectedOccupied ? "ENTER = Overwrite this slot   |   ESC = Back"
+					: "ENTER = Save to this slot   |   ESC = Back";
+		} else {
+			hint = selectedOccupied ? "ENTER = Load this slot   |   ESC = Back" : "This slot is empty   |   ESC = Back";
+		}
+		int hintX = GetXForCenteredText(hint);
+		int hintY = frameY + frameHeight + gp.tileSize;
+		g2.drawString(hint, hintX, hintY);
+	}
+
+	public void DrawSaveSlotScreen() {
+		DrawSlotGrid("SAVE GAME", true);
+	}
+
+	public void DrawLoadSlotScreen() {
+		DrawSlotGrid("LOAD GAME", false);
+	}
+	
+	public void DrawDeleteConfirmPasswordScreen() {
+		g2.setColor(new Color(92, 92, 255));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+ 
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 48F));
+		g2.setColor(new Color(255, 60, 60));
+		String title = "DELETE ACCOUNT";
+		int x = GetXForCenteredText(title);
+		g2.drawString(title, x, gp.tileSize * 2);
+ 
+		int frameX = (int) (gp.tileSize * 2.5);
+		int frameY = gp.tileSize * 3;
+		int frameWidth = gp.tileSize * 11;
+		int frameHeight = gp.tileSize * 5; // was 4 — extra room for corrected spacing
+		DrawSubWindow(frameX, frameY, frameWidth, frameHeight);
+ 
+		int innerMaxWidth = frameWidth - 40; // 20px padding each side
+		int textX = frameX + 20;
+		int lineY = frameY + 50; // first line baseline
+ 
+		// WARNING LINES — font 28, verified 40px gap between lines
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 28F));
+		g2.setColor(Color.white);
+		g2.drawString("This action is PERMANENT and cannot be undone.", textX, lineY);
+		lineY += 40;
+		g2.drawString("All save data across all 3 slots will be lost.", textX, lineY);
+		lineY += 55; // larger gap before the next section — visually separates
+		             // the warning text from the input field below it
+ 
+		// PASSWORD INPUT — label and masked input wrapped together so long
+		// password lengths can never overflow the box width
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 32F));
+		g2.setColor(Color.yellow);
+		String maskedPass = "*".repeat(typedPassword.length());
+		java.util.List<String> passwordLines = WrapText("Re-enter your password: " + maskedPass, innerMaxWidth);
+		for (String line : passwordLines) {
+			g2.drawString(line, textX, lineY);
+			lineY += 38;
+		}
+		lineY += 15; // breathing room before the next section
+ 
+		// STATUS MESSAGE — wrapped, same pattern, only drawn if present
+		if (!loginMessage.isEmpty()) {
+			g2.setFont(g2.getFont().deriveFont(26F));
+			g2.setColor(new Color(255, 100, 100));
+			java.util.List<String> wrapped = WrapText(loginMessage, innerMaxWidth);
+			for (String line : wrapped) {
+				g2.drawString(line, textX, lineY);
+				lineY += 30;
+			}
+		}
+ 
+		// HINT — pinned to the bottom of the box using frameHeight, NOT a
+		// running lineY tally, so it can never be pushed out of the frame
+		// by a long status message above it (same defensive pattern as the
+		// login screen's hint row).
+		g2.setFont(g2.getFont().deriveFont(22F));
+		g2.setColor(new Color(255, 255, 255, 180));
+		g2.drawString("ENTER = Confirm   |   ESC = Cancel", textX, frameY + frameHeight - 15);
+	}
+ 
+	public void DrawDeleteConfirmYesNoScreen() {
+		g2.setColor(new Color(92, 92, 255));
+		g2.fillRect(0, 0, gp.screenWidth, gp.screenHeight);
+ 
+		g2.setFont(g2.getFont().deriveFont(Font.BOLD, 44F));
+		g2.setColor(new Color(255, 60, 60));
+		String title = "ARE YOU ABSOLUTELY SURE?";
+		int x = GetXForCenteredText(title);
+		int y = gp.tileSize * 3;
+		g2.drawString(title, x, y);
+ 
+		g2.setFont(g2.getFont().deriveFont(Font.PLAIN, 28F));
+		g2.setColor(Color.white);
+		String warning = "This will permanently delete your account and ALL save data.";
+		x = GetXForCenteredText(warning);
+		y += gp.tileSize;
+		g2.drawString(warning, x, y);
+ 
+		// YES
+		String yesText = "YES, DELETE MY ACCOUNT";
+		x = GetXForCenteredText(yesText);
+		y += gp.tileSize * 2;
+		g2.setColor(commandNum == 0 ? new Color(255, 60, 60) : Color.white);
+		g2.drawString(yesText, x, y);
+		if (commandNum == 0) {
+			g2.drawString(">", x - gp.tileSize, y);
+		}
+ 
+		// NO
+		String noText = "NO, GO BACK";
+		x = GetXForCenteredText(noText);
+		y += gp.tileSize;
+		g2.setColor(commandNum == 1 ? Color.yellow : Color.white);
+		g2.drawString(noText, x, y);
+		if (commandNum == 1) {
+			g2.drawString(">", x - gp.tileSize, y);
+		}
+ 
+		g2.setFont(g2.getFont().deriveFont(22F));
+		g2.setColor(new Color(255, 255, 255, 180));
+		String hint = "W/S = Select   |   ENTER = Confirm   |   ESC = Cancel";
+		x = GetXForCenteredText(hint);
+		y += gp.tileSize * 2;
+		g2.drawString(hint, x, y);
 	}
 }

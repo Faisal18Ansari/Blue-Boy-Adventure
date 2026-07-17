@@ -1,6 +1,7 @@
 package Entity;
 
 import java.awt.AlphaComposite;
+import Entity.PlayerClass;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
 import java.awt.image.BufferedImage;
@@ -22,6 +23,10 @@ public class Player extends Entity {
 	public int standCounter = 0;
 	public boolean attackCanceled = false;
 	public boolean light = false;
+	// CLASS MODIFIERS
+	public PlayerClass playerClass;
+	public float magicMultiplier = 1.0f;
+	public float lootModifier = 1.0f;
 
 	public Player(GamePanel gamePanel, KeyHandler keyHandler) {
 		super(gamePanel);
@@ -45,7 +50,20 @@ public class Player extends Entity {
 		screenX = gamePanel.screenWidth / 2 - (gamePanel.tileSize / 2);
 		screenY = gamePanel.screenHeight / 2 - (gamePanel.tileSize / 2);
 	}
-
+	
+	public void ApplyClass(PlayerClass pClass) {
+		this.playerClass = pClass;
+		this.strength = pClass.baseStrength;
+		this.dexterity = pClass.baseDexterity;
+		this.maxMana = pClass.baseMana;
+		this.mana = this.maxMana;
+		this.magicMultiplier = pClass.magicMultiplier;
+		this.lootModifier = pClass.lootModifier;
+		
+		// Recalculate derivative stats based on new base stats
+		this.attack = GetAttack();
+		this.defence = GetDefence();
+	}
 	public void SetDefaultValues() {
 		worldX = gamePanel.tileSize * 23;
 		worldY = gamePanel.tileSize * 21;
@@ -365,14 +383,14 @@ public class Player extends Entity {
 		if (mana > maxMana) {
 			mana = maxMana;
 		}
-		if (keyHandler.godModeOn == false) {
-			if (life <= 0) {
-				gamePanel.gameState = gamePanel.gameOverState;
-				gamePanel.ui.commandNum = -1;
-				gamePanel.StopMusic();
-				gamePanel.PlaySE(12);
-			}
-		}
+//		if (keyHandler.godModeOn == false) {
+//			if (life <= 0) {
+//				gamePanel.gameState = gamePanel.gameOverState;
+//				gamePanel.ui.commandNum = -1;
+//				gamePanel.StopMusic();
+//				gamePanel.PlaySE(12);
+//			}
+//		}
 		if (life <= 0) {
 			gamePanel.gameState = gamePanel.gameOverState;
 			gamePanel.ui.commandNum = -1;
@@ -477,8 +495,8 @@ public class Player extends Entity {
 					attack *= 5;
 				}
 				int damage = attack - gamePanel.monster[gamePanel.currentMap][i].defence;
-				if (damage < 0) {
-					damage = 0;
+				if (damage < 1) {
+					damage = 1;
 				}
 				gamePanel.monster[gamePanel.currentMap][i].life -= damage;
 				gamePanel.ui.AddMessage(damage + " damage!");

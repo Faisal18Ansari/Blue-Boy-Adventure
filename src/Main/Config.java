@@ -42,7 +42,7 @@ public class Config {
 			gp.music.volumeScale = Integer.parseInt(s);
 
 			// SE
-			gp.sound.volumeScale = Integer.parseInt(s);
+//			gp.sound.volumeScale = Integer.parseInt(s);
 
 			br.close();
 

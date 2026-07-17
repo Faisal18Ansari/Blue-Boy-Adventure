@@ -2,6 +2,7 @@ package Main;
 
 import javax.swing.JPanel;
 
+import Entity.PlayerClass;
 import AI.PathFinding;
 import Data.SaveLoad;
 import Entity.Entity;
@@ -29,7 +30,6 @@ public class GamePanel extends JPanel implements Runnable {
 	public final int maxScreenRow = 12;
 	public final int screenWidth = tileSize * maxScreenCol;// 768 pixels
 	public final int screenHeight = tileSize * maxScreenRow;// 576 pixels
-	int fps = 60;
 
 //	WORLD SETTINGS
 	public int maxWorldCol;
@@ -46,7 +46,7 @@ public class GamePanel extends JPanel implements Runnable {
 	public Sound music = new Sound();
 	public Sound sound = new Sound();
 	public UI ui = new UI(this);
-	Config config = new Config(this);
+//	Config config = new Config(this);
 	public PathFinding pFind = new PathFinding(this);
 	public EnvironmentManager eManager = new EnvironmentManager(this);
 	public Map map1 = new Map(this);
@@ -54,8 +54,10 @@ public class GamePanel extends JPanel implements Runnable {
 	public EntityGenerator generator = new EntityGenerator(this);
 	public CutsceneManager cManager = new CutsceneManager(this);
 	Thread gameThread;
+	public boolean[] slotStatus = new boolean[4];
 
 	// ENITYT AND PLAYER
+	
 	public Player player = new Player(this, keyHandler);
 	public Entity obj[][] = new Entity[maxMap][20];
 	public Entity npc[][] = new Entity[maxMap][10];
@@ -80,7 +82,21 @@ public class GamePanel extends JPanel implements Runnable {
 	public final int sleepState = 9;
 	public final int mapState = 10;
 	public final int cutsceneState = 11;
+	public final int loginState = 12;
+	public final int classSelectState = 13;
+	public final int saveSlotState = 14;   // Pause menu -> "SAVE GAME" -> pick slot 1/2/3
+	public final int loadSlotState = 15;   // Title screen -> "LOAD GAME" -> pick slot 1/2/3
+	public final int deleteConfirmPasswordState = 16; // re-enter password before delete
+	public final int deleteConfirmYesNoState = 17;    // final Yes/No gate
+	public int currentProfileId = -1; // -1 means no user logged in
+	
+	// DATABASE & PROFILE STATE
 
+	public PlayerClass currentPlayerClass = PlayerClass.FIGHTER; // Default
+	public Database.SaveManager dbSaveLoad = new Database.SaveManager(this); // New JDBC SaveManager
+	public boolean deletePasswordVerified = false;
+
+	
 	// OTHERS
 	public boolean bossBattle = false;
 
@@ -97,6 +113,7 @@ public class GamePanel extends JPanel implements Runnable {
 	// TESTING SETTINGS - Set to true to spawn in Basement 2 Skeleton Lord room on
 	// new game
 	public boolean TEST_SPAWN_BASEMENT_2 = false;
+	public int currentSlotNumber =1;
 
 	public void StartGame() {
 		gameThread = new Thread(this);
@@ -131,10 +148,10 @@ public class GamePanel extends JPanel implements Runnable {
 
 		// Stop ALL music that might be playing to ensure no overlap
 		StopMusic(); // This will stop all music tracks regardless of area, ensuring a clean slate before restarting the appropriate track for the current area
-		music.Stop(0); // Outside
-		music.Stop(18); // Inside
-		music.Stop(19); // Dungeon
-		music.Stop(22); // Boss battle music (if any)
+//		music.Stop(0); // Outside
+//		music.Stop(18); // Inside
+//		music.Stop(19); // Dungeon
+//		music.Stop(22); // Boss battle music (if any)
 
 		// Reset player and assets
 //		if(currentArea == dungeon) {
@@ -175,15 +192,44 @@ public class GamePanel extends JPanel implements Runnable {
 		map1 = new Map(this);
 		map1.CreateWorldMap();
 //		PlayMusic(0);
-		gameState = titleState;
+		gameState = loginState; // Start with login state;
 		currentArea = outside;
 	}
-
+	
+	public void OnLoginSuccess(String username) {
+	    // Fetch the real profile_id from DB using username
+	    String query = "SELECT profile_id FROM profiles WHERE username = ?";
+	    try (java.sql.Connection conn = Database.DatabaseManager.getConnection();
+	         java.sql.PreparedStatement ps = conn.prepareStatement(query)) {
+	        ps.setString(1, username);
+	        try (java.sql.ResultSet rs = ps.executeQuery()) {
+	            if (rs.next()) {
+	                currentProfileId = rs.getInt("profile_id");
+	                System.out.println(" Logged in. Profile ID set to: " + currentProfileId);
+	            } else {
+	                System.err.println(" Username not found in DB: " + username);
+	            }
+	        }
+	    } catch (java.sql.SQLException e) {
+	        System.err.println(" Failed to fetch profile_id on login.");
+	        e.printStackTrace();
+	    }
+	}
+	
+	public void RefreshSlotStatus() {
+		if (currentProfileId != -1) {
+			slotStatus = dbSaveLoad.getSlotStatus(currentProfileId);
+		} else {
+			slotStatus = new boolean[4]; // no profile = nothing occupied
+		}
+	}
+	
 	public GamePanel() {
 		this.setPreferredSize(new Dimension(screenWidth, screenHeight));
 		this.setBackground(Color.black);
 		this.setDoubleBuffered(true);
 		this.addKeyListener(keyHandler);
+		this.setFocusTraversalKeysEnabled(false); // frees TAB for game use
 		this.setFocusable(true);
 		SetupAssets();
 
@@ -282,11 +328,21 @@ public class GamePanel extends JPanel implements Runnable {
 	public void paintComponent(Graphics g) {
 		super.paintComponent(g);
 		Graphics2D g2 = (Graphics2D) g;
-
+		
+	    // LOGIN STATE 
+	    if (gameState == loginState) {
+	        ui.Draw(g2); // UI will handle drawing login screen
+	    }
+	    
 		// TITLE
 		if (gameState == titleState) {
 			ui.Draw(g2);
 		}
+		
+	    // CLASS SELECT
+	    else if (gameState == classSelectState) {
+	        ui.Draw(g2);
+	    }
 		// MAP
 		else if (gameState == mapState) {
 			map1.DrawFullMapScreen(g2);
@@ -382,6 +438,7 @@ public class GamePanel extends JPanel implements Runnable {
 			nextArea = dungeon;
 			currentMap = 3;
 			player.SetDefaultValues();
+			player.ApplyClass(currentPlayerClass);
 			player.SetItems();
 			player.worldX = tileSize * 25; // Center X of the room
 			player.worldY = tileSize * 35; // Center Y of the room
@@ -396,6 +453,7 @@ public class GamePanel extends JPanel implements Runnable {
 
 			// Reset player and assets
 			player.SetDefaultValues();
+			player.ApplyClass(currentPlayerClass);
 			player.SetItems();
 
 			// Play outside music for fresh start

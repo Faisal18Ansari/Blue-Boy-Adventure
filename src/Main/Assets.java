@@ -215,7 +215,7 @@ public class Assets {
 		i++;
 
 		mapNum = 2;
-		i++;
+		i=0;
 		gp.monster[mapNum][i] = new Mon_Bat(gp);
 		gp.monster[mapNum][i].worldX = gp.tileSize * 34;
 		gp.monster[mapNum][i].worldY = gp.tileSize * 39;
